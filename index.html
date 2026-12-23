@@ -10,18 +10,22 @@
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:#E6EBE6;color:#172F32}
 main{max-width:520px;margin:0 auto;padding:18px 14px 36px}section{background:#FFF;border:1px solid #CFD8D1;border-radius:16px;padding:16px 18px;margin-top:12px}
 h1{font-size:26px;margin:0}h2{font-size:13px;margin:0 0 8px;color:#536762;font-weight:600}.who{font-size:21px;font-weight:700;margin:0 0 8px}
-.org{color:#536762;font-size:14px;margin:0 0 4px}dl{margin:0;display:grid;grid-template-columns:minmax(96px,36%) 1fr;gap:8px 12px}dt{color:#536762}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.org{color:#536762;font-size:14px;margin:0 0 4px}dl{margin:0;display:grid;grid-template-columns:minmax(96px,36%) 1fr;gap:8px 12px}dt{color:#536762}small{display:block;font-size:12px;font-weight:400;opacity:.75}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main id="m"><section>Юкланмоқда…</section></main>
 <script>
 // Ma'lumot havolaning # qismida: u serverga (hostingga) yuborilmaydi, faqat shu telefonda ochiladi.
-const NOM = { b: "Бўлим", l: "Лавозим", f: "Филиал", x: "Ходим ID", k: "Компьютер номи", t: "Тури", m: "Модели", s: "Тизим", r: "Оператив хотира", p: "Протсессор" };
+// har bir nom ikki yozuvda: kirill va lotin
+const NOM = { b: ["Бўлим", "Bo‘lim"], l: ["Лавозим", "Lavozim"], f: ["Филиал", "Filial"], n: ["Инвентар рақами", "Inventar raqami"],
+  k: ["Компьютер номи", "Kompyuter nomi"], t: ["Тури", "Turi"], m: ["Модели", "Modeli"], s: ["Тизим", "Tizim"], p: ["Протсессор", "Protsessor"] };
 const m = document.getElementById("m");
 function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
-function list(items) { const d = el("dl"); for (const [k, v] of items) d.append(el("dt", NOM[k] || k), el("dd", String(v))); return d; }
-function card(title, ...nodes) { const s = el("section"); s.append(el("h2", title), ...nodes); return s; }
+function two(tag, pair, cls) { const e = el(tag, pair[0], cls); if (pair[1]) e.append(el("small", pair[1])); return e; }
+// eski yorliqlarda ham: xodim ID va xotira ko'rsatilmaydi, filial yuqorida turadi
+function list(items) { const d = el("dl"); for (const [k, v] of items.filter(i => i[0] !== "x" && i[0] !== "r")) d.append(two("dt", NOM[k] || [k]), el("dd", String(v))); return d; }
+function card(title, ...nodes) { const s = el("section"); s.append(two("h2", title), ...nodes); return s; }
 async function show() {
   try {
     const h = location.hash.slice(1);
@@ -29,12 +33,14 @@ async function show() {
     const bin = atob(h.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
     const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    const [org, inv, who, person, pc] = JSON.parse(await new Response(stream).text());
+    let [org, inv, who, person, pc] = JSON.parse(await new Response(stream).text());
+    person = [...person, ...pc.filter(i => i[0] === "f")];
+    pc = pc.filter(i => i[0] !== "f");
     m.replaceChildren(el("p", org, "org"), el("h1", inv),
-      card("Кимга бириктирилган", el("p", who || "Ҳеч кимга бириктирилмаган", "who"), list(person)),
-      card("Компьютер", list(pc)));
+      card(["Кимга бириктирилган", "Kimga biriktirilgan"], who ? el("p", who, "who") : two("p", ["Ҳеч кимга бириктирилмаган", "Hech kimga biriktirilmagan"], "who"), list(person)),
+      card(["Компьютер", "Kompyuter"], list(pc)));
   } catch (e) {
-    m.replaceChildren(card("HeadControl", el("p", "Маълумот ўқилмади. QR кодни қайта сканерланг. Эски телефонда браузерни янгиланг.")));
+    m.replaceChildren(card(["HeadControl"], two("p", ["Маълумот ўқилмади. QR кодни қайта сканерланг. Эски телефонда браузерни янгиланг.", "Ma’lumot o‘qilmadi. QR kodni qayta skanerlang. Eski telefonda brauzerni yangilang."])));
   }
 }
 addEventListener("hashchange", show);

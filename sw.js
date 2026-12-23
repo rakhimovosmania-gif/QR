@@ -1,5 +1,5 @@
 // Sahifa bir marta ochilgach telefonda saqlanadi va internetsiz ham ochiladi.
-const C = "hc-qr-1";
+const C = "hc-qr-2";
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(["./", "index.html"])).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
